@@ -12,12 +12,12 @@ class PostTest extends TestCase
     use RefreshDatabase;
 
     /** @test */
-    public function it_lists_only_active_posts()
+    public function it_returns_only_published_posts_in_index()
     {
         $user = User::factory()->create();
 
-        // Active post
-        $activePost = Post::factory()->create([
+        // Published post
+        $publishedPost = Post::factory()->create([
             'user_id' => $user->id,
             'is_draft' => false,
             'published_at' => now()->subDay(),
@@ -39,8 +39,8 @@ class PostTest extends TestCase
         $response->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonFragment([
-                'id' => $activePost->id,
-                'title' => $activePost->title,
+                'id' => $publishedPost->id,
+                'title' => $publishedPost->title,
             ])
             ->assertJsonStructure([
                 'current_page',
@@ -64,7 +64,7 @@ class PostTest extends TestCase
     }
 
     /** @test */
-    public function it_shows_an_active_post()
+    public function it_can_show_a_published_post()
     {
         $post = Post::factory()->create([
             'is_draft' => false,
@@ -104,7 +104,7 @@ class PostTest extends TestCase
     }
 
     /** @test */
-    public function guest_cannot_access_create_post_page()
+    public function guest_is_redirected_from_create_post_page()
     {
         $this->get(route('posts.create'))
             ->assertRedirect(route('login'));
@@ -123,7 +123,7 @@ class PostTest extends TestCase
     }
 
     /** @test */
-    public function guest_cannot_store_post()
+    public function guest_cannot_store_a_post()
     {
         $this->post(route('posts.store'), [
             'title' => 'Test title',
@@ -132,7 +132,7 @@ class PostTest extends TestCase
     }
 
     /** @test */
-    public function authenticated_user_can_store_post()
+    public function authenticated_user_can_store_a_post()
     {
         $user = User::factory()->create();
 
@@ -159,7 +159,7 @@ class PostTest extends TestCase
     }
 
     /** @test */
-    public function title_and_content_are_required_when_storing_post()
+    public function title_and_content_are_required_for_storing_post()
     {
         $user = User::factory()->create();
 
@@ -171,7 +171,7 @@ class PostTest extends TestCase
     }
 
     /** @test */
-    public function guest_cannot_access_edit_post_page()
+    public function guest_is_redirected_from_edit_post_page()
     {
         $post = Post::factory()->create();
 
@@ -180,7 +180,7 @@ class PostTest extends TestCase
     }
 
     /** @test */
-    public function non_author_cannot_access_edit_post_page()
+    public function non_author_is_forbidden_from_editing_post()
     {
         $author = User::factory()->create();
         $otherUser = User::factory()->create();
@@ -211,7 +211,7 @@ class PostTest extends TestCase
     }
 
     /** @test */
-    public function non_author_cannot_update_post()
+    public function non_author_is_forbidden_from_updating_post()
     {
         $author = User::factory()->create();
         $otherUser = User::factory()->create();
@@ -264,7 +264,7 @@ class PostTest extends TestCase
     }
 
     /** @test */
-    public function non_author_cannot_delete_post()
+    public function non_author_is_forbidden_from_deleting_post()
     {
         $author = User::factory()->create();
         $otherUser = User::factory()->create();
