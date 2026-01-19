@@ -6,6 +6,7 @@ use App\Http\Requests\StorePostRequest;
 use App\Http\Requests\UpdatePostRequest;
 use App\Models\Post;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 
 class PostController extends Controller
 {
@@ -31,15 +32,25 @@ class PostController extends Controller
      */
     public function create()
     {
-        //
+        return 'posts.create';
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StorePostRequest $request)
+    public function store(StorePostRequest $request): JsonResponse
     {
-        //
+        $validated = $request->validated();
+
+        $post = Post::create([
+            'user_id' => $request->user()->id,
+            'title' => $validated['title'],
+            'content' => $validated['content'],
+            'is_draft' => $validated['is_draft'] ?? true,
+            'published_at' => $validated['published_at'] ?? null,
+        ]);
+
+        return response()->json($post, Response::HTTP_CREATED);
     }
 
     /**

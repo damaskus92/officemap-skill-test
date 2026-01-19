@@ -102,4 +102,71 @@ class PostTest extends TestCase
         $this->getJson(route('posts.show', $post))
             ->assertNotFound();
     }
+
+    /** @test */
+    public function guest_cannot_access_create_post_page()
+    {
+        $this->get(route('posts.create'))
+            ->assertRedirect(route('login'));
+    }
+
+    /** @test */
+    public function authenticated_user_can_access_create_post_page()
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)
+            ->get(route('posts.create'));
+
+        $response->assertOk()
+            ->assertSee('posts.create');
+    }
+
+    /** @test */
+    public function guest_cannot_store_post()
+    {
+        $this->post(route('posts.store'), [
+            'title' => 'Test title',
+            'content' => 'Test content',
+        ])->assertRedirect(route('login'));
+    }
+
+    /** @test */
+    public function authenticated_user_can_store_post()
+    {
+        $user = User::factory()->create();
+
+        $payload = [
+            'title' => 'My First Post',
+            'content' => 'Post content',
+            'is_draft' => true,
+        ];
+
+        $response = $this->actingAs($user)
+            ->postJson(route('posts.store'), $payload);
+
+        $response->assertCreated()
+            ->assertJsonFragment([
+                'title' => 'My First Post',
+                'content' => 'Post content',
+                'is_draft' => true,
+            ]);
+
+        $this->assertDatabaseHas('posts', [
+            'title' => 'My First Post',
+            'user_id' => $user->id,
+        ]);
+    }
+
+    /** @test */
+    public function title_and_content_are_required_when_storing_post()
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)
+            ->postJson(route('posts.store'), []);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors(['title', 'content']);
+    }
 }
