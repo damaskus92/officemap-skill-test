@@ -5,15 +5,25 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StorePostRequest;
 use App\Http\Requests\UpdatePostRequest;
 use App\Models\Post;
+use Illuminate\Http\JsonResponse;
 
 class PostController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(): JsonResponse
     {
-        //
+        $posts = Post::query()
+            ->with('user')
+            ->where('is_draft', false)
+            ->where(function ($query) {
+                $query->whereNull('published_at')->orWhere('published_at', '<=', now());
+            })
+            ->latest()
+            ->paginate(20);
+
+        return response()->json($posts);
     }
 
     /**
@@ -35,9 +45,18 @@ class PostController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Post $post)
+    public function show(Post $post): JsonResponse
     {
-        //
+        if (
+            $post->is_draft ||
+            ($post->published_at && $post->published_at->isFuture())
+        ) {
+            abort(404);
+        }
+
+        $post->load('user');
+
+        return response()->json($post);
     }
 
     /**
