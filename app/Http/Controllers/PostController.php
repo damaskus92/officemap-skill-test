@@ -16,14 +16,7 @@ class PostController extends Controller
      */
     public function index(): JsonResponse
     {
-        $posts = Post::query()
-            ->with('user')
-            ->where('is_draft', false)
-            ->where(function ($query) {
-                $query->whereNull('published_at')->orWhere('published_at', '<=', now());
-            })
-            ->latest()
-            ->paginate(20);
+        $posts = Post::with('user')->isPublished()->latest()->paginate(20);
 
         return response()->json($posts);
     }
@@ -59,10 +52,7 @@ class PostController extends Controller
      */
     public function show(Post $post): JsonResponse
     {
-        if (
-            $post->is_draft ||
-            ($post->published_at && $post->published_at->isFuture())
-        ) {
+        if ($post->is_draft || ($post->published_at && $post->published_at->isFuture())) {
             abort(404);
         }
 

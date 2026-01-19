@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +33,29 @@ class Post extends Model
             'is_draft' => 'boolean',
             'published_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Define the Eloquent scopes.
+     */
+    #[Scope]
+    protected function isDraft(Builder $query): void
+    {
+        $query->where('is_draft', true);
+    }
+
+    #[Scope]
+    protected function isScheduled(Builder $query): void
+    {
+        $query->where('is_draft', false)->whereNotNull('published_at')->where('published_at', '>', now());
+    }
+
+    #[Scope]
+    protected function isPublished(Builder $query): void
+    {
+        $query->where('is_draft', false)->where(function (Builder $q) {
+            $q->whereNull('published_at')->orWhere('published_at', '<=', now());
+        });
     }
 
     /**
