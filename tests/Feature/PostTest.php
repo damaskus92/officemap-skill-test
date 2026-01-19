@@ -169,4 +169,135 @@ class PostTest extends TestCase
         $response->assertUnprocessable()
             ->assertJsonValidationErrors(['title', 'content']);
     }
+
+    /** @test */
+    public function guest_cannot_access_edit_post_page()
+    {
+        $post = Post::factory()->create();
+
+        $this->get(route('posts.edit', $post))
+            ->assertRedirect(route('login'));
+    }
+
+    /** @test */
+    public function non_author_cannot_access_edit_post_page()
+    {
+        $author = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        $post = Post::factory()->create([
+            'user_id' => $author->id,
+        ]);
+
+        $this->actingAs($otherUser)
+            ->get(route('posts.edit', $post))
+            ->assertForbidden();
+    }
+
+    /** @test */
+    public function author_can_access_edit_post_page()
+    {
+        $author = User::factory()->create();
+
+        $post = Post::factory()->create([
+            'user_id' => $author->id,
+        ]);
+
+        $response = $this->actingAs($author)
+            ->get(route('posts.edit', $post));
+
+        $response->assertOk()
+            ->assertSee('posts.edit');
+    }
+
+    /** @test */
+    public function non_author_cannot_update_post()
+    {
+        $author = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        $post = Post::factory()->create([
+            'user_id' => $author->id,
+            'title' => 'Old title',
+        ]);
+
+        $this->actingAs($otherUser)
+            ->putJson(route('posts.update', $post), [
+                'title' => 'New title',
+                'content' => 'Updated content',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('posts', [
+            'id' => $post->id,
+            'title' => 'Old title',
+        ]);
+    }
+
+    /** @test */
+    public function author_can_update_post()
+    {
+        $author = User::factory()->create();
+
+        $post = Post::factory()->create([
+            'user_id' => $author->id,
+            'title' => 'Old title',
+        ]);
+
+        $response = $this->actingAs($author)
+            ->putJson(route('posts.update', $post), [
+                'title' => 'Updated title',
+                'content' => 'Updated content',
+                'is_draft' => false,
+            ]);
+
+        $response->assertOk()
+            ->assertJsonFragment([
+                'title' => 'Updated title',
+                'content' => 'Updated content',
+            ]);
+
+        $this->assertDatabaseHas('posts', [
+            'id' => $post->id,
+            'title' => 'Updated title',
+        ]);
+    }
+
+    /** @test */
+    public function non_author_cannot_delete_post()
+    {
+        $author = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        $post = Post::factory()->create([
+            'user_id' => $author->id,
+        ]);
+
+        $this->actingAs($otherUser)
+            ->delete(route('posts.destroy', $post))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('posts', [
+            'id' => $post->id,
+        ]);
+    }
+
+    /** @test */
+    public function author_can_delete_post()
+    {
+        $author = User::factory()->create();
+
+        $post = Post::factory()->create([
+            'user_id' => $author->id,
+        ]);
+
+        $response = $this->actingAs($author)
+            ->delete(route('posts.destroy', $post));
+
+        $response->assertNoContent();
+
+        $this->assertDatabaseMissing('posts', [
+            'id' => $post->id,
+        ]);
+    }
 }

@@ -6,6 +6,7 @@ use App\Http\Requests\StorePostRequest;
 use App\Http\Requests\UpdatePostRequest;
 use App\Models\Post;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class PostController extends Controller
@@ -73,24 +74,47 @@ class PostController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Post $post)
+    public function edit(Request $request, Post $post)
     {
-        //
+        if ($request->user()->cannot('update', $post)) {
+            abort(403);
+        }
+
+        return 'posts.edit';
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdatePostRequest $request, Post $post)
+    public function update(UpdatePostRequest $request, Post $post): JsonResponse
     {
-        //
+        if ($request->user()->cannot('update', $post)) {
+            abort(403);
+        }
+
+        $validated = $request->validated();
+
+        $post->update([
+            'title' => $validated['title'],
+            'content' => $validated['content'],
+            'is_draft' => $validated['is_draft'] ?? $post->is_draft,
+            'published_at' => $validated['published_at'] ?? $post->published_at,
+        ]);
+
+        return response()->json($post);
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Post $post)
+    public function destroy(Request $request, Post $post): JsonResponse
     {
-        //
+        if ($request->user()->cannot('delete', $post)) {
+            abort(403);
+        }
+
+        $post->delete();
+
+        return response()->json(null, Response::HTTP_NO_CONTENT);
     }
 }
